@@ -193,6 +193,11 @@ class Handler(BaseHTTPRequestHandler):
                 "code": current_pair_code(),
                 "left": PAIR_PERIOD - int(time.time()) % PAIR_PERIOD,
             })
+        elif path == "/api/relay":
+            if (self.headers.get("Authorization") or "") != f"Bearer {TOKEN}":
+                self._send(401, {"error": "Требуется авторизация"})
+            else:
+                self._send(200, {"relay": RELAY_LINK})
         elif path == "/api/state":
             self._send(200, {
                 "locked": STATE["locked"],
