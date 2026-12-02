@@ -194,7 +194,6 @@ public class MainActivity extends Activity {
             }
             Api.relay = channel;
             ui.post(() -> {
-                log("Интернет-связь готова: " + channel.brokerName());
                 updateRelayLine();
                 if ("control".equals(screen)) {
                     refreshOnce();
@@ -232,9 +231,13 @@ public class MainActivity extends Activity {
      * the laptop answers over Wi-Fi, take the key from it and keep it fresh.
      */
     private void refreshRelayLink(String currentHost, String currentToken) {
+        long now = System.currentTimeMillis();
         long last = prefs.getLong("relay_at", 0L);
-        if (System.currentTimeMillis() - last < 6L * 60 * 60 * 1000) {
+        if (now - last < 6L * 60 * 60 * 1000) {
             return;
+        }
+        if (now < prefs.getLong("relay_try_at", 0L)) {
+            return;   // the laptop said no recently: do not ask every poll
         }
         io.execute(() -> {
             try {
@@ -247,6 +250,8 @@ public class MainActivity extends Activity {
                 ui.post(this::startRelay);
             } catch (Exception ignored) {
                 // the laptop may not support the channel: the Wi-Fi path still works
+                prefs.edit().putLong("relay_try_at",
+                        System.currentTimeMillis() + 10L * 60 * 1000).apply();
             }
         });
     }
@@ -636,8 +641,6 @@ public class MainActivity extends Activity {
         // main action
         lockButton = text("Заблокировать ноутбук", 0xFFFFFFFF, 17, true);
         lockButton.setGravity(Gravity.CENTER);
-        lockButton.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_lock, 0, 0, 0);
-        lockButton.setCompoundDrawablePadding(dp(10));
         lockButton.setBackground(pressable(gradientRounded(ACCENT, ACCENT_DARK, 24)));
         lockButton.setElevation(dp(6));
         lockButton.setClickable(true);
