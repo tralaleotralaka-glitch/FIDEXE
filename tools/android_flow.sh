@@ -189,7 +189,7 @@ python3 tools/android_ui.py dump > /tmp/ui-relay.txt 2>&1 || true
 curl -s --max-time 8 http://127.0.0.1:47812/api/state > /tmp/far-state.json 2>/dev/null || true
 cp /tmp/far-state.json docs/android/far-state.json 2>/dev/null || true
 cp /tmp/mock-far.log docs/android/mock-far.txt 2>/dev/null || true
-FAR_COMMANDS=$(python3 -c "import json;print(json.load(open('/tmp/far-state.json')).get('commands',0))" 2>/dev/null || echo "?")
+FAR_COMMANDS=$(python3 -c "import json;c=json.load(open('/tmp/far-state.json')).get('commands',[]);print(len(c) if isinstance(c,list) else c)" 2>/dev/null || echo "?")
 note "команд, пришедших по локальному адресу: $FAR_COMMANDS"
 if [ "$FAR_COMMANDS" = "0" ]; then
     note "по локальному адресу команда не приходила — значит, точно через интернет"
