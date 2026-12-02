@@ -7,7 +7,7 @@ Note: Some input files use or override a deprecated API.
 Note: Recompile with -Xlint:deprecation for details.
 
 ## mock desktop
-[mock] FIDEXE desktop API on 0.0.0.0:47811 (demo@fidexe.app / demo-pass-123, code 445780)
+[mock] FIDEXE desktop API on 0.0.0.0:47811 (demo@fidexe.app / demo-pass-123, code 370904)
 [mock] "GET /api/info HTTP/1.1" 200 -
 [mock] "GET /api/demo/code HTTP/1.1" 200 -
 [mock] phone paired with code: unknown Android SDK built for x86_64
@@ -52,13 +52,6 @@ Note: Recompile with -Xlint:deprecation for details.
 [mock] "GET /api/state HTTP/1.1" 200 -
 
 ## flow log
-+ note 'программа закрыта с телефона'
-+ echo 'программа закрыта с телефона'
-программа закрыта с телефона
-+ echo '- программа закрыта с телефона'
-++ curl -s --max-time 10 http://127.0.0.1:47811/api/state
-++ python3 -c 'import json,sys;print(json.load(sys.stdin).get('\''camera_frames'\'',0))'
-+ FRAMES=15
 + '[' 15 -gt 0 ']'
 + note 'кадров камеры получено: 15'
 + echo 'кадров камеры получено: 15'
@@ -109,17 +102,24 @@ tap-text Заблокировать ноутбук ok
 + '[' -z yes ']'
 + take_shot relay.png
 + python3 tools/android_ui.py shot docs/android/relay.png
-saved docs/android/relay.png 286677 bytes
+saved docs/android/relay.png 287135 bytes
 + note 'screenshot: relay.png'
 + echo 'screenshot: relay.png'
 screenshot: relay.png
 + echo '- screenshot: relay.png'
 + adb logcat -d -s FIDEXE
 + python3 tools/android_ui.py dump
-++ curl -s --max-time 8 http://127.0.0.1:47812/api/state
-++ python3 -c 'import json,sys;print(json.load(sys.stdin).get('\''commands'\'',0))'
++ curl -s --max-time 8 http://127.0.0.1:47812/api/state
++ cp /tmp/far-state.json docs/android/far-state.json
++ cp /tmp/mock-far.log docs/android/mock-far.txt
+++ python3 -c 'import json;print(json.load(open('\''/tmp/far-state.json'\'')).get('\''commands'\'',0))'
 + FAR_COMMANDS='[]'
++ note 'команд, пришедших по локальному адресу: []'
++ echo 'команд, пришедших по локальному адресу: []'
+команд, пришедших по локальному адресу: []
++ echo '- команд, пришедших по локальному адресу: []'
 + '[' '[]' = 0 ']'
++ '[' '[]' = '?' ']'
 + step_failed 'the command reached the laptop over the local network'
 + echo 'STEP FAILED: the command reached the laptop over the local network'
 STEP FAILED: the command reached the laptop over the local network
@@ -157,8 +157,8 @@ STEP FAILED: the command reached the laptop over the local network
 + echo 'Собрано автоматически: эмулятор Android, настоящий APK, мок-ноутбук.'
 + echo
 ++ date -u '+%Y-%m-%d %H:%M'
-+ echo '- время (UTC): 2026-12-02 19:22'
-+ echo '- коммит: 022749fee00b54aadec88c15881265e7dcce2100'
++ echo '- время (UTC): 2026-12-02 19:29'
++ echo '- коммит: c315fcaa75aadad409ecd578d91796266a194353'
 ++ '[' 1 -eq 0 ']'
 ++ echo 'есть провалы'
 + echo '- итог: есть провалы'
@@ -167,8 +167,8 @@ STEP FAILED: the command reached the laptop over the local network
 + echo
 + echo '## Скриншоты в папке'
 + echo
-+ sed 's/^/- /'
 + ls -1 docs/android
++ sed 's/^/- /'
 + echo STATUS=1
 STATUS=1
 + exit 1
