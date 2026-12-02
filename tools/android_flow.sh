@@ -186,10 +186,15 @@ done
 take_shot relay.png
 adb logcat -d -s FIDEXE > /tmp/app-relay.log 2>/dev/null || true
 python3 tools/android_ui.py dump > /tmp/ui-relay.txt 2>&1 || true
-FAR_COMMANDS=$(curl -s --max-time 8 http://127.0.0.1:47812/api/state \
-    | python3 -c "import json,sys;print(json.load(sys.stdin).get('commands',0))" 2>/dev/null || echo "")
-if [ "${FAR_COMMANDS:-0}" = "0" ]; then
+curl -s --max-time 8 http://127.0.0.1:47812/api/state > /tmp/far-state.json 2>/dev/null || true
+cp /tmp/far-state.json docs/android/far-state.json 2>/dev/null || true
+cp /tmp/mock-far.log docs/android/mock-far.txt 2>/dev/null || true
+FAR_COMMANDS=$(python3 -c "import json;print(json.load(open('/tmp/far-state.json')).get('commands',0))" 2>/dev/null || echo "?")
+note "команд, пришедших по локальному адресу: $FAR_COMMANDS"
+if [ "$FAR_COMMANDS" = "0" ]; then
     note "по локальному адресу команда не приходила — значит, точно через интернет"
+elif [ "$FAR_COMMANDS" = "?" ]; then
+    note "состояние второго ноутбука не прочиталось, смотри docs/android/mock-far.txt"
 else
     step_failed "the command reached the laptop over the local network"
 fi
