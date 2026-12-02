@@ -1,5 +1,5 @@
 --------- beginning of main
-12-02 19:27:52.629  2004  2505 I FIDEXE  : relay: connecting to broker.hivemq.com:8883
-12-02 19:27:56.717  2004  2505 I FIDEXE  : relay: connected to broker.hivemq.com:8883
-12-02 19:28:06.491  2559  2579 I FIDEXE  : relay: connecting to broker.hivemq.com:8883
-12-02 19:28:07.747  2559  2579 I FIDEXE  : relay: connected to broker.hivemq.com:8883
+12-02 19:33:59.871  1868  2519 I FIDEXE  : relay: connecting to broker.hivemq.com:8883
+12-02 19:34:01.365  1868  2519 I FIDEXE  : relay: connected to broker.hivemq.com:8883
+12-02 19:34:13.820  2578  2598 I FIDEXE  : relay: connecting to broker.hivemq.com:8883
+12-02 19:34:15.282  2578  2598 I FIDEXE  : relay: connected to broker.hivemq.com:8883

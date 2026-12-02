@@ -1,13 +1,8 @@
-[relay] 19:26:04 starting, link=ci-rel… brokers=[('broker.hivemq.com', 8883), ('broker.emqx.io', 8883)]
-[relay] 19:26:04 READY on broker.emqx.io:8883
-[relay] 19:26:05 READY on broker.hivemq.com:8883
-[relay] 19:26:57 STATUS ANSWERED via broker.hivemq.com
-[relay] 19:27:00 LOCK COMMAND RECEIVED OVER THE INTERNET
-[relay] 19:27:00 LOCK ANSWERED via broker.hivemq.com
-[relay] 19:27:01 STATUS ANSWERED via broker.hivemq.com
-[relay] 19:27:02 STATUS ANSWERED via broker.hivemq.com
-[relay] 19:29:04 STATUS ANSWERED via broker.hivemq.com
-[relay] 19:29:07 LOCK COMMAND RECEIVED OVER THE INTERNET
-[relay] 19:29:07 LOCK ANSWERED via broker.hivemq.com
-[relay] 19:29:08 STATUS ANSWERED via broker.hivemq.com
-[relay] 19:29:09 STATUS ANSWERED via broker.hivemq.com
+[relay] 19:32:11 starting, link=ci-rel… brokers=[('broker.hivemq.com', 8883), ('broker.emqx.io', 8883)]
+[relay] 19:32:11 READY on broker.emqx.io:8883
+[relay] 19:32:12 READY on broker.hivemq.com:8883
+[relay] 19:35:11 STATUS ANSWERED via broker.hivemq.com
+[relay] 19:35:14 LOCK COMMAND RECEIVED OVER THE INTERNET
+[relay] 19:35:14 LOCK ANSWERED via broker.hivemq.com
+[relay] 19:35:16 STATUS ANSWERED via broker.hivemq.com
+[relay] 19:35:16 STATUS ANSWERED via broker.hivemq.com
