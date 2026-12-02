@@ -187,6 +187,18 @@ def main() -> int:
     check("no token -> 401", request("/api/status")[0] == 401)
     check("bad token -> 401", request("/api/status", token="nope")[0] == 401)
 
+    print("[internet channel key]")
+    code, link = request("/api/relay")
+    check("relay key needs auth", code == 401, str(code))
+    code, link = request("/api/relay", token="nope")
+    check("relay key rejects a bad token", code == 401, str(code))
+    code, link = request("/api/relay", token=token)
+    check("relay key handed to the phone", code == 200, str(code))
+    payload = link.get("relay") or {}
+    check("relay link has an id", len(str(payload.get("id", ""))) >= 16, str(payload)[:80])
+    check("relay link has a 256-bit key", len(str(payload.get("key", ""))) == 64)
+    check("relay link lists brokers", bool(payload.get("brokers")), str(payload.get("brokers")))
+
     code, result = request("/api/command", {"cmd": "lock"}, token=token)
     check("lock command accepted", code == 200 and result.get("ok") is True, str(result))
     check("lock executed once", commands == ["lock"], str(commands))

@@ -109,7 +109,7 @@ adb shell input keyevent 4   # back to the control panel
 sleep 2
 
 echo "== laptop camera =="
-python3 tools/android_ui.py tap-text "Камера ноутбука" || step_failed "open camera"
+python3 tools/android_ui.py tap-text "Камера" || step_failed "open camera"
 sleep 4
 take_shot camera.png
 python3 tools/android_ui.py tap-exact "Стоп" || step_failed "stop camera"
@@ -147,15 +147,26 @@ else
     step_failed "lock command not received"
 fi
 
-echo "== the laptop is far away: internet relay =="
+echo "== the laptop is in another network: only the internet connects them =="
 adb logcat -d -s FIDEXE > /tmp/app-relay-before.log 2>/dev/null || true
 note "интернет-канал перед отключением Wi-Fi: $(grep -c 'relay:' /tmp/app-relay-before.log 2>/dev/null || echo 0) строк лога"
+
+# The laptop stays alive but "moves" to another network: the address the phone
+# remembers stops answering, exactly like a phone that joined someone else's Wi-Fi.
 pkill -f mock_remote.py || true
 sleep 2
-note "локальная сеть отключена: мок-ноутбук остановлен"
-curl -s --max-time 3 http://127.0.0.1:47811/api/ping > /dev/null 2>&1 \
-    && step_failed "mock laptop is still running" \
-    || note "локальный адрес 47811 больше не отвечает"
+nohup python3 tools/mock_remote.py --port 47812 > /tmp/mock-far.log 2>&1 &
+sleep 3
+if curl -s --max-time 6 http://127.0.0.1:47812/api/ping > /dev/null 2>&1; then
+    note "ноутбук жив и работает (127.0.0.1:47812 отвечает)"
+else
+    step_failed "the laptop did not come back in the other network"
+fi
+if curl -s --max-time 3 http://127.0.0.1:47811/api/ping > /dev/null 2>&1; then
+    step_failed "the old LAN address still answers"
+else
+    note "старый адрес ноутбука 47811 больше не отвечает — телефон в другой сети"
+fi
 
 relay_lock=""
 attempt=1
@@ -175,6 +186,13 @@ done
 take_shot relay.png
 adb logcat -d -s FIDEXE > /tmp/app-relay.log 2>/dev/null || true
 python3 tools/android_ui.py dump > /tmp/ui-relay.txt 2>&1 || true
+FAR_COMMANDS=$(curl -s --max-time 8 http://127.0.0.1:47812/api/state \
+    | python3 -c "import json,sys;print(json.load(sys.stdin).get('commands',0))" 2>/dev/null || echo "")
+if [ "${FAR_COMMANDS:-0}" = "0" ]; then
+    note "по локальному адресу команда не приходила — значит, точно через интернет"
+else
+    step_failed "the command reached the laptop over the local network"
+fi
 if [ -n "$relay_lock" ]; then
     note "блокировка через интернет (публичный брокер, E2E-шифрование) — дошла"
 else

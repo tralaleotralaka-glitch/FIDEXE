@@ -75,7 +75,7 @@ FRAME = png_frame()
 
 def handle(op: str, payload: dict, token: str) -> tuple[dict, str]:
     if op == "ping":
-        return {"ok": True, "host": "DESKTOP-DEMO", "version": "2.3.0"}, "ping"
+        return {"ok": True, "host": "DESKTOP-DEMO", "version": "2.4.0"}, "ping"
     if token != TOKEN:
         raise PermissionError("Сессия истекла, войдите заново")
     if op == "status":

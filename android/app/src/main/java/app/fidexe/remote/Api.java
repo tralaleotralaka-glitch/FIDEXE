@@ -171,12 +171,18 @@ final class Api {
         } catch (ApiException exc) {
             throw exc;
         } catch (IOException exc) {
-            throw new ApiException("Ноутбук не отвечает. Проверьте, что он включён и в той же Wi-Fi сети");
+            throw new ApiException("Ноутбук не отвечает по Wi-Fi — пробую через интернет");
         } finally {
             if (conn != null) {
                 conn.disconnect();
             }
         }
+    }
+
+    /** The key of the encrypted internet channel, straight from the laptop. */
+    static JSONObject relayLink(String host, String token) throws ApiException {
+        JSONObject answer = viaLan(host, "/api/relay", "GET", null, token);
+        return answer.optJSONObject("relay");
     }
 
     static JSONObject status(String host, String token) throws ApiException {
@@ -276,8 +282,12 @@ final class Api {
     private static JSONObject relayOrThrow(String op, JSONObject payload, String token, ApiException lanError)
             throws ApiException {
         Relay channel = relay;
-        if (channel == null || !channel.usable() || lanError.code != 0) {
+        if (lanError.code != 0) {
             throw lanError;
+        }
+        if (channel == null || !channel.usable()) {
+            throw new ApiException(0, "Ноутбук не отвечает. Подключитесь к нему по Wi-Fi один раз — "
+                    + "после этого пульт работает из любой сети");
         }
         JSONObject answer = channel.request(op, payload, token);
         lastTransport = "relay";

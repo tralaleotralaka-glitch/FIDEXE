@@ -130,7 +130,7 @@ public class MainActivity extends Activity {
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
 
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(BG);
+        root.setBackground(backdrop());
         scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         container = new LinearLayout(this);
@@ -174,15 +174,15 @@ public class MainActivity extends Activity {
         } catch (org.json.JSONException exc) {
             return;
         }
+        if (relayConnecting) {
+            // a connect is already in flight: keep whatever it will publish into
+            return;
+        }
         final Relay channel = new Relay(link, getApplicationContext());
         if (!channel.usable()) {
             return;
         }
         relayChannel = channel;
-        Api.relay = channel;
-        if (relayConnecting) {
-            return;
-        }
         relayConnecting = true;
         io.execute(() -> {
             boolean ok = channel.connect();
@@ -192,6 +192,7 @@ public class MainActivity extends Activity {
                 ui.post(this::updateRelayLine);
                 return;
             }
+            Api.relay = channel;
             ui.post(() -> {
                 log("Интернет-связь готова: " + channel.brokerName());
                 updateRelayLine();
@@ -226,12 +227,37 @@ public class MainActivity extends Activity {
         }
     }
 
+    /**
+     * The phone may have been paired before the internet channel existed. Whenever
+     * the laptop answers over Wi-Fi, take the key from it and keep it fresh.
+     */
+    private void refreshRelayLink(String currentHost, String currentToken) {
+        long last = prefs.getLong("relay_at", 0L);
+        if (System.currentTimeMillis() - last < 6L * 60 * 60 * 1000) {
+            return;
+        }
+        io.execute(() -> {
+            try {
+                org.json.JSONObject link = Api.relayLink(currentHost, currentToken);
+                if (link == null || link.optString("id", "").isEmpty()) {
+                    return;
+                }
+                prefs.edit().putString("relay", link.toString())
+                        .putLong("relay_at", System.currentTimeMillis()).apply();
+                ui.post(this::startRelay);
+            } catch (Exception ignored) {
+                // the laptop may not support the channel: the Wi-Fi path still works
+            }
+        });
+    }
+
     private void rememberRelay(org.json.JSONObject auth) {
         org.json.JSONObject link = auth == null ? null : auth.optJSONObject("relay");
         if (link == null || link.optString("id", "").isEmpty()) {
             return;
         }
-        prefs.edit().putString("relay", link.toString()).apply();
+        prefs.edit().putString("relay", link.toString())
+                .putLong("relay_at", System.currentTimeMillis()).apply();
     }
 
     @Override
@@ -282,9 +308,19 @@ public class MainActivity extends Activity {
         stopPolling();
         container.removeAllViews();
         addBrandHeader();
-        container.addView(text("Блокировка ноутбука\nс телефона", TEXT, 24, true), lpm(-1, -2, 18));
+        container.addView(text("Ноутбук под рукой,\nгде бы вы ни были", TEXT, 26, true), lpm(-1, -2, 18));
         container.addView(text("Введите 6 цифр из настроек FIDEXE на ноутбуке — и пульт откроется.",
-                MUTED, 13, false), lpm(-1, -2, 6));
+                MUTED, 13, false), lpm(-1, -2, 8));
+
+        LinearLayout promise = new LinearLayout(this);
+        promise.setOrientation(LinearLayout.VERTICAL);
+        promise.setBackground(roundedStroke(ACCENT_SOFT, 18, 0xFF3B3480));
+        promise.setPadding(dp(16), dp(14), dp(16), dp(14));
+        promise.addView(text("Так работает и дома, и на улице", TEXT, 13, true));
+        promise.addView(text("Код свяжет телефон с ноутбуком. Дальше пульт работает по Wi-Fi, "
+                + "а если сети ноутбука рядом нет — через зашифрованный интернет: "
+                + "ни портов, ни настроек роутера.", MUTED, 12, false), lpm(-1, -2, 6));
+        container.addView(promise, lpm(-1, -2, 16));
 
         // ---- laptop card
         LinearLayout laptopCard = card();
@@ -339,9 +375,10 @@ public class MainActivity extends Activity {
         errorLabel.setVisibility(View.GONE);
         container.addView(errorLabel, lpm(-1, -2, 12));
 
-        container.addView(text("Работает только в локальной сети: данные идут напрямую с телефона "
-                + "на ноутбук, интернет не нужен.", FAINT, 11, false), lpm(-1, -2, 16));
-        container.addView(text("FIDEXE Remote 2.3.0", FAINT, 11, false), lpm(-1, -2, 8));
+        container.addView(text("Данные идут с телефона на ноутбук напрямую по Wi-Fi или в "
+                + "зашифрованном виде через интернет — посредник видит только шифротекст.",
+                FAINT, 11, false), lpm(-1, -2, 16));
+        container.addView(text("FIDEXE Remote 2.4.0", FAINT, 11, false), lpm(-1, -2, 8));
     }
 
     private void startDiscovery() {
@@ -528,42 +565,52 @@ public class MainActivity extends Activity {
         container.removeAllViews();
         addBrandHeader();
 
-        LinearLayout head = new LinearLayout(this);
-        head.setOrientation(LinearLayout.HORIZONTAL);
-        head.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout hero = new LinearLayout(this);
+        hero.setOrientation(LinearLayout.VERTICAL);
+        hero.setBackground(heroBackground());
+        hero.setPadding(dp(18), dp(16), dp(18), dp(18));
+        hero.setElevation(dp(4));
+
+        LinearLayout heroTop = new LinearLayout(this);
+        heroTop.setOrientation(LinearLayout.HORIZONTAL);
+        heroTop.setGravity(Gravity.CENTER_VERTICAL);
 
         LinearLayout names = new LinearLayout(this);
         names.setOrientation(LinearLayout.VERTICAL);
-        laptopLabel = text(laptopName, TEXT, 20, true);
+        laptopLabel = text(laptopName, TEXT, 21, true);
         names.addView(laptopLabel);
         addressLine = text(host, FAINT, 11, false);
         names.addView(addressLine);
-        head.addView(names, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        heroTop.addView(names, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
 
-        TextView disconnect = text("Отключиться", ACCENT, 12, true);
-        disconnect.setPadding(dp(10), dp(8), dp(4), dp(8));
+        TextView disconnect = pill("Отключиться", MUTED, ACCENT_SOFT);
         disconnect.setOnClickListener(v -> disconnectLaptop());
-        head.addView(disconnect);
-        container.addView(head, lpm(-1, -2, 16));
+        heroTop.addView(disconnect);
+        hero.addView(heroTop, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        // status
-        LinearLayout statusCard = card();
+        // connection state
         LinearLayout statusRow = new LinearLayout(this);
         statusRow.setOrientation(LinearLayout.HORIZONTAL);
         statusRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        statusParams.topMargin = dp(14);
         statusLine = text("●  Проверяю связь…", MUTED, 13, true);
         statusRow.addView(statusLine, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        reconnectButton = text("Найти заново", ACCENT, 12, true);
-        reconnectButton.setPadding(dp(8), dp(6), dp(2), dp(6));
-        reconnectButton.setClickable(true);
+        reconnectButton = pill("Найти заново", ACCENT, ACCENT_SOFT);
         reconnectButton.setOnClickListener(v -> reconnect());
         statusRow.addView(reconnectButton);
-        statusCard.addView(statusRow);
+        hero.addView(statusRow, statusParams);
+
         relayLine = text("", FAINT, 11, false);
-        relayLine.setPadding(0, dp(6), 0, 0);
-        statusCard.addView(relayLine);
-        container.addView(statusCard, lpm(-1, -2, 12));
+        relayLine.setPadding(0, dp(8), 0, 0);
+        hero.addView(relayLine, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        container.addView(hero, lpm(-1, -2, 16));
         updateRelayLine();
+
+        container.addView(sectionTitle("Статистика"), lpm(-1, -2, 20));
 
         // stats grid
         LinearLayout row1 = new LinearLayout(this);
@@ -574,7 +621,7 @@ public class MainActivity extends Activity {
         halfLeft.leftMargin = dp(6);
         timeValue = statCard(row1, "Экран сегодня", "—", half);
         focusValue = statCard(row1, "Сейчас в фокусе", "—", halfLeft);
-        container.addView(row1, lpm(-1, -2, 10));
+        container.addView(row1, lpm(-1, -2, 8));
 
         LinearLayout row2 = new LinearLayout(this);
         row2.setOrientation(LinearLayout.HORIZONTAL);
@@ -591,7 +638,8 @@ public class MainActivity extends Activity {
         lockButton.setGravity(Gravity.CENTER);
         lockButton.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_lock, 0, 0, 0);
         lockButton.setCompoundDrawablePadding(dp(10));
-        lockButton.setBackground(pressable(gradientRounded(ACCENT, ACCENT_DARK, 26)));
+        lockButton.setBackground(pressable(gradientRounded(ACCENT, ACCENT_DARK, 24)));
+        lockButton.setElevation(dp(6));
         lockButton.setClickable(true);
         lockButton.setOnClickListener(v -> {
             v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
@@ -617,28 +665,13 @@ public class MainActivity extends Activity {
         actions.addView(pauseButton, pauseParams);
         container.addView(actions, lpm(-1, -2, 10));
 
-        LinearLayout extras = new LinearLayout(this);
-        extras.setOrientation(LinearLayout.HORIZONTAL);
-        extras.setGravity(Gravity.CENTER_VERTICAL);
-
-        TextView cameraButton = actionButton("Камера ноутбука");
-        cameraButton.setOnClickListener(v -> showCameraScreen());
-        LinearLayout.LayoutParams cameraParams = new LinearLayout.LayoutParams(0, dp(50), 1f);
-        cameraParams.rightMargin = dp(6);
-        extras.addView(cameraButton, cameraParams);
-
-        TextView appsButton = actionButton("Приложения");
-        appsButton.setOnClickListener(v -> showAppsScreen());
-        LinearLayout.LayoutParams appsParams = new LinearLayout.LayoutParams(0, dp(50), 1f);
-        appsParams.leftMargin = dp(6);
-        extras.addView(appsButton, appsParams);
-        container.addView(extras, lpm(-1, -2, 8));
-
         logLine = text("", MUTED, 12, false);
         container.addView(logLine, lpm(-1, -2, 14));
 
         container.addView(text("Команда выполняется сразу после нажатия — дома по Wi-Fi, "
-                + "вдали от дома через зашифрованный интернет.", FAINT, 11, false), lpm(-1, -2, 16));
+                + "вдали от дома через зашифрованный интернет.", FAINT, 11, false), lpm(-1, -2, 4));
+
+        container.addView(navBar("control"), lpm(-1, -2, 22));
 
         startPolling();
     }
@@ -667,6 +700,9 @@ public class MainActivity extends Activity {
                 io.execute(() -> {
                     try {
                         JSONObject status = Api.status(currentHost, currentToken);
+                        if ("lan".equals(Api.lastTransport)) {
+                            refreshRelayLink(currentHost, currentToken);
+                        }
                         ui.post(() -> applyStatus(status));
                     } catch (Exception exc) {
                         final boolean auth = isAuthError(exc);
@@ -779,9 +815,12 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         container.addView(frame, lpm(-1, -2, 10));
 
-        container.addView(text("Кадры идут напрямую с ноутбука по Wi-Fi. Индикатор камеры на ноутбуке "
-                + "горит, пока идёт просмотр; после «Стоп» камера гаснет через несколько секунд.",
+        container.addView(text("Кадры идут с ноутбука напрямую по Wi-Fi или через зашифрованный "
+                + "интернет. Индикатор камеры на ноутбуке горит, пока идёт просмотр; после «Стоп» "
+                + "камера гаснет через несколько секунд.",
                 FAINT, 11, false), lpm(-1, -2, 12));
+
+        container.addView(navBar("camera"), lpm(-1, -2, 22));
 
         startCamera();
     }
@@ -876,6 +915,8 @@ public class MainActivity extends Activity {
         container.addView(text("Закрытие работает как крестик в окне: программа получит запрос "
                 + "и сможет предложить сохранить файл. Системные процессы Windows закрыть нельзя.",
                 FAINT, 11, false), lpm(-1, -2, 14));
+
+        container.addView(navBar("apps"), lpm(-1, -2, 22));
 
         loadApps();
     }
@@ -1230,6 +1271,63 @@ public class MainActivity extends Activity {
     }
 
     // ------------------------------------------------------------ view utils
+    private Drawable backdrop() {
+        GradientDrawable drawable = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFF141A2C, BG, BG});
+        drawable.setGradientType(GradientDrawable.LINEAR_GRADIENT);
+        return drawable;
+    }
+
+    private Drawable heroBackground() {
+        GradientDrawable drawable = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR, new int[]{0xFF232A48, 0xFF171B2A});
+        drawable.setCornerRadius(dp(22));
+        drawable.setStroke(dp(1), 0xFF2E3550);
+        return drawable;
+    }
+
+    private TextView pill(String label, int textColor, int background) {
+        TextView view = text(label, textColor, 12, true);
+        view.setGravity(Gravity.CENTER);
+        view.setPadding(dp(12), dp(8), dp(12), dp(8));
+        view.setClickable(true);
+        view.setBackground(pressable(rounded(background, 14)));
+        return view;
+    }
+
+    /** The bottom menu: one obvious place to switch between the three screens. */
+    private View navBar(String active) {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setBackground(roundedStroke(CARD, 20, BORDER));
+        bar.setPadding(dp(6), dp(6), dp(6), dp(6));
+        bar.setElevation(dp(3));
+
+        String[][] tabs = {{"control", "Пульт"}, {"camera", "Камера"}, {"apps", "Приложения"}};
+        for (String[] tab : tabs) {
+            final String key = tab[0];
+            boolean on = key.equals(active);
+            TextView item = text(tab[1], on ? 0xFFFFFFFF : MUTED, 13, true);
+            item.setGravity(Gravity.CENTER);
+            item.setClickable(true);
+            item.setBackground(on
+                    ? pressable(gradientRounded(ACCENT, ACCENT_DARK, 16))
+                    : pressable(rounded(0x00000000, 16)));
+            item.setOnClickListener(v -> {
+                if ("control".equals(key)) {
+                    showControlScreen();
+                } else if ("camera".equals(key)) {
+                    showCameraScreen();
+                } else {
+                    showAppsScreen();
+                }
+            });
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(44), 1f);
+            bar.addView(item, params);
+        }
+        return bar;
+    }
+
     private int dp(int value) {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
@@ -1255,7 +1353,8 @@ public class MainActivity extends Activity {
     private LinearLayout card() {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(roundedStroke(CARD, 18, BORDER));
+        card.setBackground(roundedStroke(CARD, 20, BORDER));
+        card.setElevation(dp(2));
         card.setPadding(dp(16), dp(14), dp(16), dp(16));
         return card;
     }

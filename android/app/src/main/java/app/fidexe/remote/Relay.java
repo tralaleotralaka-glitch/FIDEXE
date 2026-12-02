@@ -226,6 +226,7 @@ final class Relay {
 
     void close() {
         connected = false;
+        nextConnectAt = 0L;
         MqttAsyncClient old = client;
         client = null;
         if (old != null) {

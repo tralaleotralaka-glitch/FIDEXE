@@ -7,6 +7,7 @@ Protocol (JSON over HTTP on the LAN, no internet involved):
     POST /api/auth/challenge  {email}    -> {salt, iterations, challenge}
     POST /api/auth/proof      {email, challenge, proof} -> {token, expires_in}
     GET  /api/status          (Bearer)   -> live statistics of the desktop
+    GET  /api/relay           (Bearer)   -> key of the encrypted internet channel
     POST /api/command         (Bearer)   -> {cmd: lock|sleep|pause|resume}
     GET  /api/apps            (Bearer)   -> windows open on the desktop
     POST /api/apps/close      (Bearer)   -> {pid} closes that app politely
@@ -886,6 +887,13 @@ class _RequestHandler(BaseHTTPRequestHandler):
             elif path == "/api/status":
                 session = self._session()
                 self._send(200, self.remote.status(session.user_id))
+            elif path == "/api/relay":
+                self._session()
+                payload = self.remote.relay_link_payload()
+                if not payload:
+                    self._send(503, {"error": "Интернет-канал недоступен на этом ноутбуке"})
+                else:
+                    self._send(200, {"relay": payload})
             elif path == "/api/apps":
                 self._session()
                 self._send(200, self.remote.apps())
