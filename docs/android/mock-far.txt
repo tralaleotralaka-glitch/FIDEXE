@@ -1,0 +1,3 @@
+[mock] FIDEXE desktop API on 0.0.0.0:47812 (demo@fidexe.app / demo-pass-123, code 449744)
+[mock] "GET /api/ping HTTP/1.1" 200 -
+[mock] "GET /api/state HTTP/1.1" 200 -

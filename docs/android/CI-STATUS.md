@@ -2,8 +2,8 @@
 
 Собрано автоматически: эмулятор Android, настоящий APK, мок-ноутбук.
 
-- время (UTC): 2026-12-02 19:22
-- коммит: 022749fee00b54aadec88c15881265e7dcce2100
+- время (UTC): 2026-12-02 19:29
+- коммит: c315fcaa75aadad409ecd578d91796266a194353
 - итог: есть провалы
 
 - screenshot: connect.png
@@ -24,6 +24,7 @@
 - ноутбук жив и работает (127.0.0.1:47812 отвечает)
 - старый адрес ноутбука 47811 больше не отвечает — телефон в другой сети
 - screenshot: relay.png
+- команд, пришедших по локальному адресу: []
 - FAIL: the command reached the laptop over the local network
 - блокировка через интернет (публичный брокер, E2E-шифрование) — дошла
 - пульт сам переключился на интернет-канал
@@ -40,8 +41,10 @@
 - camera.png
 - connect.png
 - control.png
+- far-state.json
 - filled.png
 - locked.png
+- mock-far.txt
 - relay-host.txt
 - relay.png
 - remember.png
